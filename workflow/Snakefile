@@ -15,26 +15,10 @@ GENESIS_IMG = config["images"]["genesis"]
 
 # Upstream inter-module inputs
 GDS = f"{GDS_OUTDIR}/results/act_genotyped.gds"
-SAMPLES_PASS_QC = f"{QC_OUTDIR}/results/sample_include.rds"
 SAMPLES_GWAS = f"{QC_OUTDIR}/results/sample_include_gwas.rds"
 SAMPLE_METRICS = f"{QC_OUTDIR}/results/sample_metrics_typed.rds"
 VARIANTS_PASS_QC = f"{QC_OUTDIR}/results/typed/variants_pass_qc.rds"
-
-use rule snpgdsIBDKING from serpent as serpent_snpgdsIBDKING with:
-    container: GENESIS_IMG
-    input:
-        gds_fn=GDS,
-        sample_id=SAMPLES_PASS_QC,
-        snp_id=VARIANTS_PASS_QC,
-    output:
-        king=f"{OUTDIR}/results/king.rds",
-        grm=f"{OUTDIR}/results/king_grm.rds",
-    log: f"{OUTDIR}/logs/snpgdsIBDKING.log"
-    params:
-        snpgdsIBDKING_args={
-            "type": config["params"]["relatedness_ancestry"]["king_type"],
-            "verbose": True,
-        }
+KING_GRM = f"{QC_OUTDIR}/results/king/king_grm.rds"
 
 use rule get_var_data from serpent as serpent_get_var_data with:
     container: GENESIS_IMG
@@ -68,8 +52,8 @@ use rule pcair from serpent as serpent_pcair_a with:
     container: GENESIS_IMG
     input:
         gds_fn=GDS,
-        kinobj=f"{OUTDIR}/results/king_grm.rds",
-        divobj=f"{OUTDIR}/results/king_grm.rds",
+        kinobj=KING_GRM,
+        divobj=KING_GRM,
         sample_include=SAMPLES_GWAS,
         snp_include=f"{OUTDIR}/results/snps_pruned.rds",
         pheno=SAMPLE_METRICS,
@@ -120,7 +104,7 @@ use rule pcair from serpent as serpent_pcair_b with:
     input:
         gds_fn=GDS,
         kinobj=f"{OUTDIR}/results/2_relatedness_ancestry/pcr_grm_a.rds",
-        divobj=f"{OUTDIR}/results/king_grm.rds",
+        divobj=KING_GRM,
         sample_include=SAMPLES_GWAS,
         snp_include=f"{OUTDIR}/results/snps_pruned.rds",
         pheno=SAMPLE_METRICS,
