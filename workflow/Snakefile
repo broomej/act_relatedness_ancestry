@@ -5,8 +5,8 @@ OUTDIR = config["act"]["outdir"]["relatedness_ancestry"]
 
 rule all:
     input: 
-        pcr=f"{OUTDIR}/results/2_relatedness_ancestry/pcr_b.rds",
-        grm=f"{OUTDIR}/results/2_relatedness_ancestry/pcr_grm_b.rds",
+        pcr=f"{OUTDIR}/results/final/pcrelate.rds",
+        grm=f"{OUTDIR}/results/final/pcrelate_grm.rds",
 
 GDS_OUTDIR = config["act"]["outdir"]["convert_gt_gds"]
 QC_OUTDIR = config["act"]["outdir"]["sample_variant_qc"]
@@ -31,12 +31,18 @@ use rule get_var_data from serpent as serpent_get_var_data with:
     params:
         build="hg38",
 
+rule pruning_snp_ids:
+    container: GENESIS_IMG
+    input: f"{OUTDIR}/results/snps_to_prune.rds"
+    output: temp(f"{OUTDIR}/temp/pruning_snp_ids.rds")
+    script: "scripts/pruning_snp_ids.R"
+
 use rule snpgdsLDpruning from serpent as serpent_ld_prune with:
     container: GENESIS_IMG
     input:
         gds_fn=GDS,
         sample_id=SAMPLES_GWAS,
-        variant_id=f"{OUTDIR}/results/snps_to_prune.rds",
+        snp_id=f"{OUTDIR}/temp/pruning_snp_ids.rds",
     output:
         f"{OUTDIR}/results/snps_pruned.rds",
     log: f"{OUTDIR}/logs/snpgdsLDpruning.log"
@@ -48,7 +54,7 @@ use rule snpgdsLDpruning from serpent as serpent_ld_prune with:
             "maf": config["params"]["relatedness_ancestry"]["ld_maf"],
         }
 
-use rule pcair from serpent as serpent_pcair_a with:
+use rule pcair from serpent as serpent_pcair_prelim with:
     container: GENESIS_IMG
     input:
         gds_fn=GDS,
@@ -58,12 +64,12 @@ use rule pcair from serpent as serpent_pcair_a with:
         snp_include=f"{OUTDIR}/results/snps_pruned.rds",
         pheno=SAMPLE_METRICS,
     output:
-        pcair=f"{OUTDIR}/results/2_relatedness_ancestry/pcair_a.rds",
-        pcs=f"{OUTDIR}/results/2_relatedness_ancestry/pcair_a_pcs.rds",
-        unrels=f"{OUTDIR}/results/2_relatedness_ancestry/pcair_a_unrels.rds",
-        rels=f"{OUTDIR}/results/2_relatedness_ancestry/pcair_a_rels.rds",
-        scree=f"{OUTDIR}/figures/pcair_a/scree.png",
-    log: f"{OUTDIR}/logs/pcair_a.log"
+        pcair=f"{OUTDIR}/results/prelim/pcair.rds",
+        pcs=f"{OUTDIR}/results/prelim/pcair_pcs.rds",
+        unrels=f"{OUTDIR}/results/prelim/pcair_unrels.rds",
+        rels=f"{OUTDIR}/results/prelim/pcair_rels.rds",
+        scree=f"{OUTDIR}/figures/prelim/scree.png",
+    log: f"{OUTDIR}/logs/prelim/pcair.log"
     params:
         pcair_args={
             "div.thresh": config["params"]["relatedness_ancestry"]["div_thresh"],
@@ -73,21 +79,21 @@ use rule pcair from serpent as serpent_pcair_a with:
         n_pairs=4,
         eigen_cnt=8,
         pc_pairs_group="cohort",
-        pairs_prfx=f"{OUTDIR}/figures/pcair_a/pc_pairs",
+        pairs_prfx=f"{OUTDIR}/figures/prelim/pc_pairs",
         id_name="id",
     threads: 30
 
-use rule pcrelate from serpent as serpent_pcrelate_a with:
+use rule pcrelate from serpent as serpent_pcrelate_prelim with:
     container: GENESIS_IMG
     input:
         gds_fn=GDS,
         sample_include=SAMPLES_GWAS,
         variant_id=f"{OUTDIR}/results/snps_pruned.rds",
-        pca=f"{OUTDIR}/results/2_relatedness_ancestry/pcair_a.rds",
+        pca=f"{OUTDIR}/results/prelim/pcair.rds",
     output:
-        pcr=f"{OUTDIR}/results/2_relatedness_ancestry/pcr_a.rds",
-        grm=f"{OUTDIR}/results/2_relatedness_ancestry/pcr_grm_a.rds",
-    log: f"{OUTDIR}/logs/pcrelate_a.log"
+        pcr=f"{OUTDIR}/results/prelim/pcrelate.rds",
+        grm=f"{OUTDIR}/results/prelim/pcrelate_grm.rds",
+    log: f"{OUTDIR}/logs/prelim/pcrelate.log"
     params:
         n_pcs=config["params"]["relatedness_ancestry"]["n_pcs"],
         pcrelate_args={
@@ -99,22 +105,22 @@ use rule pcrelate from serpent as serpent_pcrelate_a with:
         variantBlock=3000,
     threads: 30
 
-use rule pcair from serpent as serpent_pcair_b with:
+use rule pcair from serpent as serpent_pcair_final with:
     container: GENESIS_IMG
     input:
         gds_fn=GDS,
-        kinobj=f"{OUTDIR}/results/2_relatedness_ancestry/pcr_grm_a.rds",
+        kinobj=f"{OUTDIR}/results/prelim/pcrelate_grm.rds",
         divobj=KING_GRM,
         sample_include=SAMPLES_GWAS,
         snp_include=f"{OUTDIR}/results/snps_pruned.rds",
         pheno=SAMPLE_METRICS,
     output:
-        pcair=f"{OUTDIR}/results/2_relatedness_ancestry/pcair_b.rds",
-        pcs=f"{OUTDIR}/results/2_relatedness_ancestry/pcair_b_pcs.rds",
-        unrels=f"{OUTDIR}/results/2_relatedness_ancestry/pcair_b_unrels.rds",
-        rels=f"{OUTDIR}/results/2_relatedness_ancestry/pcair_b_rels.rds",
-        scree=f"{OUTDIR}/figures/pcair_b/scree.png",
-    log: f"{OUTDIR}/logs/pcair_b.log"
+        pcair=f"{OUTDIR}/results/final/pcair.rds",
+        pcs=f"{OUTDIR}/results/final/pcair_pcs.rds",
+        unrels=f"{OUTDIR}/results/final/pcair_unrels.rds",
+        rels=f"{OUTDIR}/results/final/pcair_rels.rds",
+        scree=f"{OUTDIR}/figures/final/scree.png",
+    log: f"{OUTDIR}/logs/final/pcair.log"
     params:
         pcair_args={
             "div.thresh": config["params"]["relatedness_ancestry"]["div_thresh"],
@@ -124,21 +130,21 @@ use rule pcair from serpent as serpent_pcair_b with:
         n_pairs=4,
         eigen_cnt=8,
         pc_pairs_group="cohort",
-        pairs_prfx=f"{OUTDIR}/figures/pcair_b/pc_pairs",
+        pairs_prfx=f"{OUTDIR}/figures/final/pc_pairs",
         id_name="id",
     threads: 30
 
-use rule pcrelate from serpent as serpent_pcrelate_b with:
+use rule pcrelate from serpent as serpent_pcrelate_final with:
     container: GENESIS_IMG
     input:
         gds_fn=GDS,
         sample_include=SAMPLES_GWAS,
         variant_id=f"{OUTDIR}/results/snps_pruned.rds",
-        pca=f"{OUTDIR}/results/2_relatedness_ancestry/pcair_b.rds",
+        pca=f"{OUTDIR}/results/final/pcair.rds",
     output:
-        pcr=f"{OUTDIR}/results/2_relatedness_ancestry/pcr_b.rds",
-        grm=f"{OUTDIR}/results/2_relatedness_ancestry/pcr_grm_b.rds",
-    log: f"{OUTDIR}/logs/pcrelate_b.log"
+        pcr=f"{OUTDIR}/results/final/pcrelate.rds",
+        grm=f"{OUTDIR}/results/final/pcrelate_grm.rds",
+    log: f"{OUTDIR}/logs/final/pcrelate.log"
     params:
         n_pcs=config["params"]["relatedness_ancestry"]["n_pcs"],
         pcrelate_args={
