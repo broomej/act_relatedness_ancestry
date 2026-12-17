@@ -55,6 +55,8 @@ use rule snpgdsLDpruning from serpent as serpent_ld_prune with:
         }
 
 use rule pcair from serpent as serpent_pcair_prelim with:
+    resources:
+        mem="2GB"
     container: GENESIS_IMG
     input:
         gds_fn=GDS,
@@ -81,9 +83,11 @@ use rule pcair from serpent as serpent_pcair_prelim with:
         pc_pairs_group="cohort",
         pairs_prfx=f"{OUTDIR}/figures/prelim/pc_pairs",
         id_name="id",
-    threads: 30
+    threads: workflow.cores
 
 use rule pcrelate from serpent as serpent_pcrelate_prelim with:
+    resources:
+        mem="9GB"
     container: GENESIS_IMG
     input:
         gds_fn=GDS,
@@ -103,9 +107,11 @@ use rule pcrelate from serpent as serpent_pcrelate_prelim with:
         verbose=True,
         scaleKin=1,
         variantBlock=3000,
-    threads: 30
+    threads: workflow.cores
 
 use rule pcair from serpent as serpent_pcair_final with:
+    resources:
+        mem="2GB"
     container: GENESIS_IMG
     input:
         gds_fn=GDS,
@@ -132,7 +138,7 @@ use rule pcair from serpent as serpent_pcair_final with:
         pc_pairs_group="cohort",
         pairs_prfx=f"{OUTDIR}/figures/final/pc_pairs",
         id_name="id",
-    threads: 30
+    threads: workflow.cores
 
 use rule pcrelate from serpent as serpent_pcrelate_final with:
     container: GENESIS_IMG
@@ -154,4 +160,4 @@ use rule pcrelate from serpent as serpent_pcrelate_final with:
         verbose=True,
         scaleKin=2,
         variantBlock=3000,
-    threads: 30
+    threads: workflow.cores
